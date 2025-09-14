@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Spotify Playlist Generator{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="jumbotron bg-primary text-white p-5 rounded">
+            <h1 class="display-4">🎵 Automatisierte Musik-Playlisten</h1>
+            <p class="lead">Erlebe Musikgeschichte neu – automatisch kreierte Playlisten mit spannenden Auswertungen, multimedialer Vorstellung auf YouTube und komfortabler Steuerung.</p>
+            {% if not user.is_authenticated %}
+                <hr class="my-4">
+                <p>Melde dich an, um deine eigenen Playlisten zu erstellen!</p>
+                <a class="btn btn-light btn-lg" href="{% url 'login' %}" role="button">Jetzt anmelden</a>
+            {% else %}
+                <hr class="my-4">
+                <a class="btn btn-light btn-lg" href="{% url 'core:dashboard' %}" role="button">Zum Dashboard</a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">📊 Statistiken</h5>
+                <ul class="list-unstyled">
+                    <li><strong>{{ total_playlists }}</strong> öffentliche Playlisten</li>
+                    <li><strong>{{ total_published }}</strong> veröffentlichte Playlisten</li>
+                </ul>
+            </div>
+        </div>
+
+        {% if recent_playlists %}
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5 class="card-title">🎶 Neueste Playlisten</h5>
+                <div class="list-group list-group-flush">
+                    {% for playlist in recent_playlists %}
+                        <div class="list-group-item">
+                            <h6 class="mb-1">{{ playlist.name }}</h6>
+                            <small class="text-muted">
+                                {% if playlist.year %}{{ playlist.year }} • {% endif %}
+                                {{ playlist.published_at|date:"d.m.Y" }}
+                            </small>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-list-ul fa-3x text-primary"></i>
+                </div>
+                <h5 class="card-title">Playlist-Erstellung</h5>
+                <p class="card-text">Automatisierte Erstellung von Playlisten basierend auf Jahr, Genre, Chart-Position und weiteren Kriterien.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fab fa-spotify fa-3x text-success"></i>
+                </div>
+                <h5 class="card-title">Spotify Integration</h5>
+                <p class="card-text">Direkte Veröffentlichung auf Spotify mit korrekten Metadaten und automatischer Synchronisation.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fab fa-youtube fa-3x text-danger"></i>
+                </div>
+                <h5 class="card-title">YouTube Videos</h5>
+                <p class="card-text">Automatische Erstellung von anschaulichen 15-minütigen Vorstellungsvideos für YouTube.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

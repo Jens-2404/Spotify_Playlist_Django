@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ video.title }} - Video Detail{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">{{ video.title }}</h4>
+                    <span class="badge bg-{% if video.status == 'uploaded' %}success{% elif video.status == 'generating' %}info{% elif video.status == 'error' %}danger{% else %}secondary{% endif %} mt-2">
+                        {{ video.get_status_display }}
+                    </span>
+                </div>
+                <div class="btn-group">
+                    {% if video.status == 'pending' %}
+                        <form method="post" action="{% url 'videos:video_generate' video.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-play"></i> Video generieren
+                            </button>
+                        </form>
+                    {% elif video.status == 'ready' %}
+                        <form method="post" action="{% url 'videos:video_upload' video.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fab fa-youtube"></i> Zu YouTube hochladen
+                            </button>
+                        </form>
+                    {% elif video.status == 'generating' %}
+                        <button class="btn btn-info" disabled>
+                            <i class="fas fa-spinner fa-spin"></i> Wird generiert...
+                        </button>
+                    {% endif %}
+                    
+                    {% if video.youtube_url %}
+                        <a href="{{ video.youtube_url }}" target="_blank" class="btn btn-danger">
+                            <i class="fab fa-youtube"></i> Auf YouTube ansehen
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Video Preview -->
+                {% if video.video_file_path %}
+                    <div class="mb-4">
+                        <video controls class="w-100" style="max-height: 400px;">
+                            <source src="{{ video.video_file_path }}" type="video/mp4">
+                            Ihr Browser unterstützt das Video-Element nicht.
+                        </video>
+                    </div>
+                {% elif video.thumbnail_path %}
+                    <div class="mb-4">
+                        <img src="{{ video.thumbnail_path }}" class="img-fluid rounded" alt="{{ video.title }}" style="max-height: 400px;">
+                    </div>
+                {% else %}
+                    <div class="mb-4 text-center py-5 bg-light rounded">
+                        <i class="fab fa-youtube fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">Video-Vorschau</h5>
+                        <p class="text-muted">Das Video wird nach der Generierung hier angezeigt.</p>
+                    </div>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>Zugehörige Playlist</h6>
+                        <p>
+                            <a href="{% url 'playlists:playlist_detail' video.playlist.pk %}" class="text-decoration-none">
+                                <strong>{{ video.playlist.name }}</strong>
+                            </a>
+                        </p>
+                    </div>
+                    {% if video.duration_seconds %}
+                        <div class="col-md-3">
+                            <h6>Dauer</h6>
+                            <p><strong>{{ video.duration_seconds|floatformat:0 }}s</strong></p>
+                        </div>
+                    {% endif %}
+                    <div class="col-md-3">
+                        <h6>Erstellt</h6>
+                        <p><strong>{{ video.created_at|date:"d.m.Y H:i" }}</strong></p>
+                    </div>
+                </div>
+                
+                {% if video.description %}
+                    <div class="mb-4">
+                        <h6>Beschreibung</h6>
+                        <p class="text-muted">{{ video.description }}</p>
+                    </div>
+                {% endif %}
+                
+                <!-- Video Settings -->
+                <div class="mb-4">
+                    <h6>Video-Einstellungen</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Template:</strong> {{ video.template|default:"Standard" }}</p>
+                        </div>
+                        {% if video.settings %}
+                            <div class="col-md-6">
+                                <p><strong>Benutzerdefinierte Einstellungen:</strong></p>
+                                <pre class="bg-light p-2 rounded"><code>{{ video.settings|pprint }}</code></pre>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Generation Status -->
+        {% if generation %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-video"></i> Generierungsstatus
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small>Status:</small>
+                            <span class="badge bg-{% if generation.status == 'completed' %}success{% elif generation.status == 'failed' %}danger{% elif generation.status == 'rendering' %}info{% else %}secondary{% endif %}">
+                                {{ generation.get_status_display }}
+                            </span>
+                        </div>
+                        
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar" role="progressbar" style="width: {{ generation.progress }}%;" aria-valuenow="{{ generation.progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">Fortschritt:</small>
+                            <small><strong>{{ generation.progress }}%</strong></small>
+                        </div>
+                    </div>
+                    
+                    {% if generation.current_step %}
+                        <div class="mb-2">
+                            <small class="text-muted">Aktueller Schritt:</small><br>
+                            <small><strong>{{ generation.current_step }}</strong></small>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-2">
+                        <small class="text-muted">Gestartet:</small><br>
+                        <small>{{ generation.started_at|date:"d.m.Y H:i:s" }}</small>
+                    </div>
+                    
+                    {% if generation.completed_at %}
+                        <div class="mb-2">
+                            <small class="text-muted">Abgeschlossen:</small><br>
+                            <small>{{ generation.completed_at|date:"d.m.Y H:i:s" }}</small>
+                        </div>
+                    {% endif %}
+                    
+                    {% if generation.error_message %}
+                        <div class="alert alert-danger mt-2">
+                            <small><strong>Fehler:</strong><br>{{ generation.error_message }}</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+        
+        <!-- Video Info -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle"></i> Video-Info
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <small class="text-muted">Ersteller:</small><br>
+                    <small><strong>{{ video.creator.username }}</strong></small>
+                </div>
+                
+                <div class="mb-2">
+                    <small class="text-muted">Letzte Änderung:</small><br>
+                    <small>{{ video.updated_at|date:"d.m.Y H:i" }}</small>
+                </div>
+                
+                {% if video.uploaded_at %}
+                    <div class="mb-2">
+                        <small class="text-muted">Hochgeladen:</small><br>
+                        <small>{{ video.uploaded_at|date:"d.m.Y H:i" }}</small>
+                    </div>
+                {% endif %}
+                
+                {% if video.youtube_id %}
+                    <div class="mb-2">
+                        <small class="text-muted">YouTube ID:</small><br>
+                        <small><code>{{ video.youtube_id }}</code></small>
+                    </div>
+                {% endif %}
+                
+                {% if video.video_file_path %}
+                    <div class="mb-2">
+                        <small class="text-muted">Video-Datei:</small><br>
+                        <small><code>{{ video.video_file_path|truncatechars:30 }}</code></small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-tools"></i> Aktionen
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'videos:video_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Zurück zur Übersicht
+                    </a>
+                    
+                    <a href="{% url 'playlists:playlist_detail' video.playlist.pk %}" class="btn btn-outline-primary">
+                        <i class="fas fa-list"></i> Zur Playlist
+                    </a>
+                    
+                    {% if video.status == 'ready' and video.video_file_path %}
+                        <a href="{{ video.video_file_path }}" download class="btn btn-outline-info">
+                            <i class="fas fa-download"></i> Video herunterladen
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if generation and generation.status in 'preparing,rendering' %}
+<script>
+// Auto-refresh page every 10 seconds when video generation is running
+setTimeout(function() {
+    window.location.reload();
+}, 10000);
+</script>
+{% endif %}
+{% endblock %}

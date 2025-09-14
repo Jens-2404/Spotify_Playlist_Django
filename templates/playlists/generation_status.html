@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Generierungsstatus - {{ generation.playlist.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-cog"></i> Playlist-Generierungsstatus
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5>{{ generation.playlist.name }}</h5>
+                    <p class="text-muted">{{ generation.playlist.description|default:"Keine Beschreibung" }}</p>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>Status</h6>
+                        <span class="badge bg-{% if generation.status == 'completed' %}success{% elif generation.status == 'failed' %}danger{% elif generation.status == 'running' %}info{% else %}secondary{% endif %} fs-6">
+                            {{ generation.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Fortschritt</h6>
+                        <div class="progress mb-2" style="height: 20px;">
+                            <div class="progress-bar progress-bar-striped{% if generation.status == 'running' %} progress-bar-animated{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ generation.progress }}%;" 
+                                 aria-valuenow="{{ generation.progress }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                                {{ generation.progress }}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <h6>Gestartet von</h6>
+                        <p><strong>{{ generation.started_by.username }}</strong></p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Gestartet am</h6>
+                        <p><strong>{{ generation.started_at|date:"d.m.Y H:i:s" }}</strong></p>
+                    </div>
+                    {% if generation.completed_at %}
+                        <div class="col-md-4">
+                            <h6>Abgeschlossen am</h6>
+                            <p><strong>{{ generation.completed_at|date:"d.m.Y H:i:s" }}</strong></p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                {% if generation.log_messages %}
+                    <div class="mb-4">
+                        <h6>Verlaufsprotokoll</h6>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <div class="log-container" style="max-height: 300px; overflow-y: auto;">
+                                    {% for log_entry in generation.log_messages %}
+                                        <div class="mb-2">
+                                            {% if log_entry.timestamp %}
+                                                <small class="text-muted">{{ log_entry.timestamp }}</small>
+                                            {% endif %}
+                                            <div>{{ log_entry.message|default:log_entry }}</div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                {% if generation.error_message %}
+                    <div class="mb-4">
+                        <h6>Fehlermeldung</h6>
+                        <div class="alert alert-danger">
+                            <pre class="mb-0">{{ generation.error_message }}</pre>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'playlists:playlist_detail' generation.playlist.pk %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Zurück zur Playlist
+                    </a>
+                    
+                    {% if generation.status == 'running' %}
+                        <button class="btn btn-info" onclick="window.location.reload();">
+                            <i class="fas fa-sync-alt"></i> Aktualisieren
+                        </button>
+                    {% elif generation.status == 'completed' %}
+                        <a href="{% url 'playlists:playlist_detail' generation.playlist.pk %}" class="btn btn-success">
+                            <i class="fas fa-check"></i> Playlist anzeigen
+                        </a>
+                    {% elif generation.status == 'failed' %}
+                        <form method="post" action="{% url 'playlists:playlist_generate' generation.playlist.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-redo"></i> Erneut versuchen
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if generation.status == 'running' %}
+<script>
+// Auto-refresh page every 3 seconds when generation is running
+setTimeout(function() {
+    window.location.reload();
+}, 3000);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Profil - Spotify Playlist Generator{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Benutzerprofil bearbeiten</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_preferences" class="form-label">Einstellungen (JSON)</label>
+                        <textarea class="form-control" id="id_preferences" name="preferences" rows="5">{{ form.preferences.value|default:"{}" }}</textarea>
+                        <div class="form-text">Hier können Sie Ihre persönlichen Einstellungen im JSON-Format speichern.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-secondary">Zurück</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Kontoinformationen</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Benutzername:</strong> {{ user.username }}</p>
+                <p><strong>E-Mail:</strong> {{ user.email }}</p>
+                <p><strong>Rolle:</strong> 
+                    <span class="badge bg-{% if user.profile.role == 'admin' %}danger{% elif user.profile.role == 'creator' %}success{% else %}secondary{% endif %}">
+                        {{ user.profile.get_role_display }}
+                    </span>
+                </p>
+                <p><strong>Mitglied seit:</strong> {{ user.date_joined|date:"d.m.Y" }}</p>
+                
+                <hr>
+                
+                <h6>Berechtigungen</h6>
+                <ul class="list-unstyled">
+                    {% if user.profile.can_create_playlists %}
+                        <li><i class="fas fa-check text-success"></i> Playlists erstellen</li>
+                    {% else %}
+                        <li><i class="fas fa-times text-danger"></i> Playlists erstellen</li>
+                    {% endif %}
+                    
+                    {% if user.profile.can_generate_videos %}
+                        <li><i class="fas fa-check text-success"></i> Videos generieren</li>
+                    {% else %}
+                        <li><i class="fas fa-times text-danger"></i> Videos generieren</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0">Spotify-Verbindung</h5>
+            </div>
+            <div class="card-body">
+                {% if user.profile.spotify_user_id %}
+                    <div class="alert alert-success">
+                        <i class="fab fa-spotify"></i> Verbunden mit Spotify
+                    </div>
+                    <p><strong>Spotify ID:</strong> {{ user.profile.spotify_user_id }}</p>
+                    {% if user.profile.spotify_token_expires_at %}
+                        <p><strong>Token läuft ab:</strong> {{ user.profile.spotify_token_expires_at|date:"d.m.Y H:i" }}</p>
+                    {% endif %}
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Nicht mit Spotify verbunden
+                    </div>
+                    <a href="{% url 'core:spotify_auth' %}" class="btn btn-success">
+                        <i class="fab fa-spotify"></i> Mit Spotify verbinden
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
